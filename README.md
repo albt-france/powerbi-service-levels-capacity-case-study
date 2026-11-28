@@ -1,4 +1,4 @@
-# One version of the truth for content operations
+# Power BI case study for Ventula Consulting: one version of the truth for content operations
 
 **[Read the report (PDF)](https://albt-france.github.io/powerbi-service-levels-capacity-case-study/report/content-ops-powerbi-case-study.pdf) · [Open the interactive dashboard](https://albt-france.github.io/powerbi-service-levels-capacity-case-study/dashboard/)**
 
