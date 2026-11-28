@@ -1,0 +1,57 @@
+table dim_request_type
+	lineageTag: 9d0200d8-cdd3-5c05-ac27-651b7e8a2162
+
+	column RequestType
+		dataType: string
+		summarizeBy: none
+		lineageTag: 3da10358-da14-5b06-b50e-f5394339e0ea
+		sourceColumn: RequestType
+
+	column TeamCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: a8c4ae70-ff0d-5ebc-b069-e0a85a481027
+		sourceColumn: TeamCode
+
+	column SlaWorkingDays
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 3938af8c-5b3c-5b66-8944-9e973aa16856
+		sourceColumn: SlaWorkingDays
+
+	column OnTimeTarget
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		lineageTag: 10ecd255-7095-5a95-8d9d-e1db44735a68
+		sourceColumn: OnTimeTarget
+
+	column StandardHours
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		lineageTag: 7ea4a569-854a-5200-98a9-55ffc5e5c4de
+		sourceColumn: StandardHours
+
+	column RequestTypeKey
+		dataType: string
+		isHidden
+		isKey
+		summarizeBy: none
+		lineageTag: f363c588-cefe-551b-a84a-02cb9864a22f
+		sourceColumn: RequestTypeKey
+
+	partition dim_request_type = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Request types with their SLA (working days), on-time target and standard hours (capacity plan, sheet "SLA targets")
+				let
+				    Sheet = ref_capacity_workbook{[Item = "SLA targets", Kind = "Sheet"]}[Data],
+				    Renamed = Table.RenameColumns(Sheet, {{"Request type", "RequestType"}, {"Team", "TeamCode"}, {"SLA (working days)", "SlaWorkingDays"}, {"On-time target", "OnTimeTarget"}, {"Standard hours", "StandardHours"}}),
+				    AddKey = Table.AddColumn(Renamed, "RequestTypeKey", each Text.Lower(Text.Trim([RequestType])), type text),
+				    Typed = Table.TransformColumnTypes(AddKey, {{"RequestType", type text}, {"TeamCode", type text}, {"SlaWorkingDays", Int64.Type}, {"OnTimeTarget", type number}, {"StandardHours", type number}})
+				in
+				    Typed
+

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "expected",
+  "position": {
+    "x": 592,
+    "y": 192,
+    "z": 1008,
+    "height": 488,
+    "width": 668,
+    "tabOrder": 2512
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ref_expected"
+                    }
+                  },
+                  "Property": "kpi_id"
+                }
+              },
+              "queryRef": "ref_expected.kpi_id",
+              "nativeQueryRef": "kpi_id",
+              "displayName": "KPI"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ref_expected"
+                    }
+                  },
+                  "Property": "unit"
+                }
+              },
+              "queryRef": "ref_expected.unit",
+              "nativeQueryRef": "unit",
+              "displayName": "Unit"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "SQL Value"
+                }
+              },
+              "queryRef": "_Measures.SQL Value",
+              "nativeQueryRef": "SQL Value"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Power BI Value"
+                }
+              },
+              "queryRef": "_Measures.Power BI Value",
+              "nativeQueryRef": "Power BI Value"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "KPI Matches SQL"
+                }
+              },
+              "queryRef": "_Measures.KPI Matches SQL",
+              "nativeQueryRef": "KPI Matches SQL",
+              "displayName": "Match (1 = yes)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'KPI validation: Power BI vs SQL'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Table comparing each KPI with the SQL reference'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

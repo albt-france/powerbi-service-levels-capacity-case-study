@@ -1,0 +1,98 @@
+table fact_capacity
+	lineageTag: fe3c7a45-40bb-5db2-8b56-b340014323a5
+
+	column HubCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 4c88d9d2-6f07-59ad-988f-4bb0e3ee7c3c
+		sourceColumn: HubCode
+
+	column TeamCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: da8e9965-c778-5718-a41f-ec20d1558e9b
+		sourceColumn: TeamCode
+
+	column WeekStart
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: cb5f60d6-b4b6-5e91-8476-f38080aa32ff
+		sourceColumn: WeekStart
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FTE
+		dataType: double
+		isHidden
+		formatString: 0.0
+		summarizeBy: none
+		lineageTag: e6de8e42-36d2-5585-bf19-b919b541a299
+		sourceColumn: FTE
+
+	column LeaveDays
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: b7f3efb1-b9b5-50b4-943a-3707eaa03bde
+		sourceColumn: LeaveDays
+
+	column WorkingDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 63e05463-2ed4-50c3-b739-5b2b58eb60cf
+		sourceColumn: WorkingDays
+
+	column AvailableHours
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: dcfe3ae5-182d-5396-95d6-50687da3d773
+		sourceColumn: AvailableHours
+
+	column WorkloadHours
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: 12863baf-55ff-51de-b361-16bceda88bf0
+		sourceColumn: WorkloadHours
+
+	partition fact_capacity = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Hub x team x week: available hours from the plan (wide sheets unpivoted) and workload in standard hours
+				let
+				    FteWide = ref_capacity_workbook{[Item = "FTE", Kind = "Sheet"]}[Data],
+				    FteLong = Table.UnpivotOtherColumns(FteWide, {"Hub", "Team"}, "Week", "FTE"),
+				    LeaveWide = ref_capacity_workbook{[Item = "Leave days", Kind = "Sheet"]}[Data],
+				    LeaveLong = Table.UnpivotOtherColumns(LeaveWide, {"Hub", "Team"}, "Week", "LeaveDays"),
+				    Plan = Table.ExpandTableColumn(Table.NestedJoin(FteLong, {"Hub", "Team", "Week"}, LeaveLong, {"Hub", "Team", "Week"}, "LeaveTable", JoinKind.Inner), "LeaveTable", {"LeaveDays"}),
+				    Typed = Table.TransformColumns(Plan, {{"Week", each Date.FromText(Text.From(_), [Format = "yyyy-MM-dd", Culture = "en-US"]), type date}, {"FTE", each Number.From(_), type number}, {"LeaveDays", each Number.From(_), type number}}),
+				    ReportDay = Date.FromText(ReportDate, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    UpToReportDate = Table.SelectRows(Typed, each [Week] <= ReportDay),
+				    // working days of each hub and week (public holidays removed)
+				    WeekDays = Table.Group(stg_work_calendar, {"Hub", "WeekStart"}, {{"WorkingDays", each List.Sum([IsWorkingDay]), Int64.Type}}),
+				    MergeDays = Table.ExpandTableColumn(Table.NestedJoin(UpToReportDate, {"Hub", "Week"}, WeekDays, {"Hub", "WeekStart"}, "DaysTable", JoinKind.LeftOuter), "DaysTable", {"WorkingDays"}),
+				    NoDays = Table.ReplaceValue(MergeDays, null, 0, Replacer.ReplaceValue, {"WorkingDays"}),
+				    HoursPerFteDay = ref_standards{[Parameter = "HoursPerFteDay"]}[Value],
+				    QaHoursPerRequest = ref_standards{[Parameter = "QaHoursPerRequest"]}[Value],
+				    AddAvailable = Table.AddColumn(NoDays, "AvailableHours", each ([FTE] * [WorkingDays] - [LeaveDays]) * HoursPerFteDay, type number),
+				    // workload = standard hours of the work delivered that week (production team, QA, localisation)
+				    Delivered = Table.AddColumn(Table.SelectRows(fact_request, each [IsDelivered] = true), "WeekStart", each Date.StartOfWeek([DeliveredDate], Day.Monday), type date),
+				    Production = Table.Group(Delivered, {"HubCode", "TeamCode", "WeekStart"}, {{"Hours", each List.Sum([EffortHours]), type number}}),
+				    QA = Table.AddColumn(Table.Group(Delivered, {"HubCode", "WeekStart"}, {{"Hours", each Table.RowCount(_) * QaHoursPerRequest, type number}}), "TeamCode", each "QA", type text),
+				    LocDelivered = Table.AddColumn(Table.SelectRows(fact_loc_job, each [IsDelivered] = true and [HubCode] <> null), "WeekStart", each Date.StartOfWeek([CompletedDate], Day.Monday), type date),
+				    Localisation = Table.AddColumn(Table.Group(LocDelivered, {"HubCode", "WeekStart"}, {{"Hours", each List.Sum([EffortHours]), type number}}), "TeamCode", each "Localisation", type text),
+				    Workload = Table.Group(Table.Combine({Production, QA, Localisation}), {"HubCode", "TeamCode", "WeekStart"}, {{"WorkloadHours", each List.Sum([Hours]), type number}}),
+				    MergeWorkload = Table.ExpandTableColumn(Table.NestedJoin(AddAvailable, {"Hub", "Team", "Week"}, Workload, {"HubCode", "TeamCode", "WeekStart"}, "WorkTable", JoinKind.LeftOuter), "WorkTable", {"WorkloadHours"}),
+				    NoWork = Table.ReplaceValue(MergeWorkload, null, 0, Replacer.ReplaceValue, {"WorkloadHours"}),
+				    Renamed = Table.RenameColumns(NoWork, {{"Hub", "HubCode"}, {"Team", "TeamCode"}, {"Week", "WeekStart"}}),
+				    Kept = Table.SelectColumns(Renamed, {"HubCode", "TeamCode", "WeekStart", "FTE", "LeaveDays", "WorkingDays", "AvailableHours", "WorkloadHours"}),
+				    Typed2 = Table.TransformColumnTypes(Kept, {{"HubCode", type text}, {"TeamCode", type text}, {"WorkloadHours", type number}, {"WorkingDays", Int64.Type}})
+				in
+				    Typed2
+

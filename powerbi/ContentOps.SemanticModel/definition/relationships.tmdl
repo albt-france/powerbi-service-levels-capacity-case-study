@@ -1,0 +1,52 @@
+relationship 4add0588-20f7-51de-9d4d-1dade4708e1c
+	fromColumn: fact_request.DeliveredDate
+	toColumn: dim_date.Date
+
+relationship 79fb8310-a5d3-591a-a289-106eb1efff28
+	isActive: false
+	fromColumn: fact_request.CreatedDate
+	toColumn: dim_date.Date
+
+relationship 82283df6-2a75-5b24-9006-f5562c3823c4
+	fromColumn: fact_request.HubCode
+	toColumn: dim_hub.HubCode
+
+relationship 2f99cc7d-c365-5592-8fc3-c1f3596ae05b
+	fromColumn: fact_request.TeamCode
+	toColumn: dim_team.TeamCode
+
+relationship a44fc5a3-171a-5cf0-a09b-961300024ce3
+	fromColumn: fact_request.RequestTypeKey
+	toColumn: dim_request_type.RequestTypeKey
+
+relationship 7f8ab405-d28f-50f0-824e-ee0422d6b8ef
+	fromColumn: fact_request.Status
+	toColumn: dim_status.Status
+
+relationship 75f8f7fe-4d8b-5c1c-bde4-0ac3dc0e86ee
+	fromColumn: fact_loc_job.CompletedDate
+	toColumn: dim_date.Date
+
+relationship 1f683fbb-fbd9-555c-85d8-e2ad91e148ec
+	fromColumn: fact_loc_job.HubCode
+	toColumn: dim_hub.HubCode
+
+relationship fcc10ebf-8b49-5978-91ac-ce9fcdf0b01c
+	fromColumn: fact_loc_job.LocaleCode
+	toColumn: dim_language.LocaleCode
+
+relationship 618f1320-51ed-5cda-ad2c-753cafff2e09
+	fromColumn: fact_loc_job.Status
+	toColumn: dim_status.Status
+
+relationship deac9355-f71f-593e-8b1e-6a05131e6aa7
+	fromColumn: fact_capacity.WeekStart
+	toColumn: dim_date.Date
+
+relationship e0d1e657-3039-52f5-8de6-151720ebbf0a
+	fromColumn: fact_capacity.HubCode
+	toColumn: dim_hub.HubCode
+
+relationship 738615f0-75d9-5096-87cf-ff19d8a546a9
+	fromColumn: fact_capacity.TeamCode
+	toColumn: dim_team.TeamCode

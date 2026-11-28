@@ -1,0 +1,117 @@
+table fact_loc_job
+	lineageTag: 7762370b-d81b-5dc3-94dd-14f98bc13c6e
+
+	column JobId
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: f19ee3c9-876e-59ae-b5f6-d28dcde1c588
+		sourceColumn: JobId
+
+	column HubCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 84cc9ecf-1255-59dd-9f46-ef4f1018bac1
+		sourceColumn: HubCode
+
+	column LocaleCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 5a2cb8ff-4c1a-5643-9832-744009d0f480
+		sourceColumn: LocaleCode
+
+	column WordCount
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 704fda6a-a867-5780-809f-76cbf3761a10
+		sourceColumn: WordCount
+
+	column CreatedDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: dc138bc9-6476-55fd-9fda-a3975f550709
+		sourceColumn: CreatedDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DueDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: 8d298212-f850-558c-801e-75805fa21e98
+		sourceColumn: DueDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column CompletedDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: 8503d435-aa6b-5615-945c-1edb9fcbde6d
+		sourceColumn: CompletedDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Status
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 7360d8ff-28ae-5886-ac09-88c43ca5fee8
+		sourceColumn: Status
+
+	column IsDelivered
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: 450e5fae-9bfa-5e24-ab8e-b9f942036888
+		sourceColumn: IsDelivered
+
+	column OnTime
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: a53e6abd-d040-5b42-b4ef-3dad7561e936
+		sourceColumn: OnTime
+
+	column TurnaroundWorkingDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 3fdbf078-f573-578c-8c4e-b1bcccbdde74
+		sourceColumn: TurnaroundWorkingDays
+
+	column EffortHours
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: 4b70bf60-404f-5bf0-a671-201f4194acbb
+		sourceColumn: EffortHours
+
+	partition fact_loc_job = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// One row per localisation job; the handling hub comes from the target language
+				let
+				    Source = Table.SelectColumns(stg_loc, {"JobId", "LocaleCode", "WordCount", "CreatedDate", "DueDate", "CompletedRaw", "Status"}),
+				    MergeLanguage = Table.NestedJoin(Source, {"LocaleCode"}, dim_language, {"LocaleCode"}, "LanguageTable", JoinKind.LeftOuter),
+				    ExpandLanguage = Table.ExpandTableColumn(MergeLanguage, "LanguageTable", {"HandlingHub"}, {"HubCode"}),
+				    AddCompleted = Table.AddColumn(ExpandLanguage, "CompletedDate", each if [Status] = "Delivered" then [CompletedRaw] else null, type nullable date),
+				    MergeCreated = Table.NestedJoin(AddCompleted, {"HubCode", "CreatedDate"}, stg_work_calendar, {"Hub", "Date"}, "C1", JoinKind.LeftOuter),
+				    ExpandCreated = Table.ExpandTableColumn(MergeCreated, "C1", {"WorkingDayIndex"}, {"CreatedIndex"}),
+				    MergeCompleted = Table.NestedJoin(ExpandCreated, {"HubCode", "CompletedDate"}, stg_work_calendar, {"Hub", "Date"}, "C2", JoinKind.LeftOuter),
+				    ExpandCompleted = Table.ExpandTableColumn(MergeCompleted, "C2", {"WorkingDayIndex"}, {"CompletedIndex"}),
+				    LocBaseHours = ref_standards{[Parameter = "LocBaseHours"]}[Value],
+				    LocWordsPerHour = ref_standards{[Parameter = "LocWordsPerHour"]}[Value],
+				    AddIsDelivered = Table.AddColumn(ExpandCompleted, "IsDelivered", each [Status] = "Delivered" and [CompletedDate] <> null, type logical),
+				    AddOnTime = Table.AddColumn(AddIsDelivered, "OnTime", each if [Status] = "Delivered" and [CompletedDate] <> null then [CompletedDate] <= [DueDate] else null, type nullable logical),
+				    AddTurnaround = Table.AddColumn(AddOnTime, "TurnaroundWorkingDays", each if [Status] = "Delivered" then [CompletedIndex] - [CreatedIndex] else null, Int64.Type),
+				    AddEffort = Table.AddColumn(AddTurnaround, "EffortHours", each if [Status] = "Delivered" then LocBaseHours + [WordCount] / LocWordsPerHour else 0, type number),
+				    Kept = Table.SelectColumns(AddEffort, {"JobId", "HubCode", "LocaleCode", "WordCount", "CreatedDate", "DueDate", "CompletedDate", "Status", "IsDelivered", "OnTime", "TurnaroundWorkingDays", "EffortHours"})
+				in
+				    Kept
+

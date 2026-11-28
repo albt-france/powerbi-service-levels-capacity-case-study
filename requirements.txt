@@ -1,0 +1,12 @@
+duckdb>=1.1
+pandas>=2.0
+numpy>=1.24
+openpyxl>=3.1
+plotly>=5.18
+pypdf>=4.0
+matplotlib>=3.7
+requests>=2.31
+nbformat
+nbconvert
+ipykernel
+# also needed: Microsoft Edge (PDF) and Power BI Desktop (to open powerbi/ContentOps.pbip)

@@ -1,0 +1,220 @@
+table _Measures
+	lineageTag: 3f12a28c-bee2-5de6-8577-e4d977309d33
+
+	/// Requests delivered (cancellations excluded), by delivery date.
+	measure 'Requests Delivered' = CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsDelivered] = TRUE () )
+		formatString: #,0
+		displayFolder: 1 Service levels
+		lineageTag: 9b6952e1-f1f2-5c97-bbf8-e782ce8f73a5
+
+	/// Delivered requests whose cycle time in working days is within the SLA of their type.
+	measure 'Requests Met SLA' = CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsDelivered] = TRUE (), fact_request[SlaMet] = TRUE () )
+		formatString: #,0
+		displayFolder: 1 Service levels
+		lineageTag: 8ff993ae-d0fa-58e4-bdc8-fa6ff681e418
+
+	/// Share of delivered requests within SLA, in working days of the hub (public holidays excluded). Agreed rule (KPI workshop).
+	measure 'SLA Met %' = DIVIDE ( [Requests Met SLA], [Requests Delivered] )
+		formatString: 0.0%
+		displayFolder: 1 Service levels
+		lineageTag: e770f3c2-8803-58bf-9a19-45bbea4468ec
+
+	/// Former rule, calendar days: shown only to explain the change.
+	measure 'SLA Met % (calendar days)' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsDelivered] = TRUE (), fact_request[SlaMetCalendar] = TRUE () ), [Requests Delivered] )
+		formatString: 0.0%
+		displayFolder: 1 Service levels
+		lineageTag: b660392b-3079-5708-b5fc-7e235b5fd454
+
+	/// On-time target of each request type, weighted by delivered requests.
+	measure 'SLA Target %' = DIVIDE ( CALCULATE ( SUMX ( fact_request, RELATED ( dim_request_type[OnTimeTarget] ) ), fact_request[IsDelivered] = TRUE () ), [Requests Delivered] )
+		formatString: 0.0%
+		displayFolder: 1 Service levels
+		lineageTag: 0b579217-a1b9-52ca-96e8-513d91a2d27c
+
+	/// SLA met minus target, in percentage points.
+	measure 'SLA Gap to Target' = [SLA Met %] - [SLA Target %]
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 1 Service levels
+		lineageTag: d2f5cd12-80d7-5933-9949-5b83a7807f7b
+
+	/// SLA met, year to date.
+	measure 'SLA Met % YTD' = CALCULATE ( [SLA Met %], DATESYTD ( dim_date[Date] ) )
+		formatString: 0.0%
+		displayFolder: 1 Service levels
+		lineageTag: 2395c77b-e1f1-58a9-a2a3-a72a6e99fc71
+
+	/// Median working days from logged to delivered.
+	measure 'Cycle Time Median (wd)' = CALCULATE ( MEDIAN ( fact_request[CycleWorkingDays] ), fact_request[IsDelivered] = TRUE () )
+		formatString: 0.0
+		displayFolder: 2 Flow
+		lineageTag: abb9408c-aeb8-59a1-932b-3d4244cfaeef
+
+	/// 85th percentile of the cycle time: 85 % of requests are delivered within this many working days.
+	measure 'Cycle Time P85 (wd)' = CALCULATE ( PERCENTILE.INC ( fact_request[CycleWorkingDays], 0.85 ), fact_request[IsDelivered] = TRUE () )
+		formatString: 0.0
+		displayFolder: 2 Flow
+		lineageTag: d9446b8d-6cba-56f9-88b7-c1c77b1573a8
+
+	/// Requests logged, by logged date (intake).
+	measure 'Requests Created' = CALCULATE ( COUNTROWS ( fact_request ), USERELATIONSHIP ( fact_request[CreatedDate], dim_date[Date] ) )
+		formatString: #,0
+		displayFolder: 2 Flow
+		lineageTag: 990a01ed-6efe-563e-97d3-1829fe5bcf5c
+
+	/// Requests delivered in the previous month.
+	measure 'Throughput Previous Month' = CALCULATE ( [Requests Delivered], PREVIOUSMONTH ( dim_date[Date] ) )
+		formatString: #,0
+		displayFolder: 2 Flow
+		lineageTag: ebe19b89-9caf-5b64-8b4b-066a32516cd2
+
+	/// Month-on-month change of throughput.
+	measure 'Throughput MoM %' = DIVIDE ( [Requests Delivered] - [Throughput Previous Month], [Throughput Previous Month] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 2 Flow
+		lineageTag: b128b31c-a9be-58fc-bf3a-5ddac61c2fd6
+
+	/// Requests delivered, year to date.
+	measure 'Throughput YTD' = CALCULATE ( [Requests Delivered], DATESYTD ( dim_date[Date] ) )
+		formatString: #,0
+		displayFolder: 2 Flow
+		lineageTag: 37104acd-29c2-5105-8d04-ac2ea9a074b0
+
+	/// Average requests delivered per week over the last 4 weeks (ends on the last day with data).
+	measure 'Throughput 4-week avg' = VAR LastDay = MIN ( MAX ( dim_date[Date] ), CALCULATE ( MAX ( fact_request[DeliveredDate] ), REMOVEFILTERS () ) ) RETURN DIVIDE ( CALCULATE ( [Requests Delivered], DATESINPERIOD ( dim_date[Date], LastDay, -28, DAY ) ), 4 )
+		formatString: #,0.0
+		displayFolder: 2 Flow
+		lineageTag: 98f8c160-5094-51e8-aa50-3771a6ce767f
+
+	/// Work in progress at the report date (in progress, on hold, not started).
+	measure 'Open Requests' = CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsOpen] = TRUE (), REMOVEFILTERS ( dim_date ) )
+		formatString: #,0
+		displayFolder: 2 Flow
+		lineageTag: 4a5a204f-9f30-545d-bf56-7de492593659
+
+	/// Median age of open requests at the report date, in working days.
+	measure 'Backlog Age Median (wd)' = CALCULATE ( MEDIAN ( fact_request[BacklogAgeWorkingDays] ), fact_request[IsOpen] = TRUE (), REMOVEFILTERS ( dim_date ) )
+		formatString: 0.0
+		displayFolder: 2 Flow
+		lineageTag: c1dd5ddd-7f41-5339-b56e-0ef7ffdc3312
+
+	/// Open requests already older than their SLA.
+	measure 'Open Past SLA %' = DIVIDE ( CALCULATE ( COUNTROWS ( FILTER ( fact_request, fact_request[BacklogAgeWorkingDays] > fact_request[SlaWorkingDays] ) ), fact_request[IsOpen] = TRUE (), REMOVEFILTERS ( dim_date ) ), [Open Requests] )
+		formatString: 0.0%
+		displayFolder: 2 Flow
+		lineageTag: 6f939075-c841-5ce0-a489-5eae0a217f6d
+
+	/// Delivered requests with 2 revision rounds or more (rows with a revision count).
+	measure 'Rework Rate %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsDelivered] = TRUE (), fact_request[Revisions] >= 2 ), CALCULATE ( COUNTROWS ( fact_request ), fact_request[IsDelivered] = TRUE (), NOT ISBLANK ( fact_request[Revisions] ) ) )
+		formatString: 0.0%
+		displayFolder: 2 Flow
+		lineageTag: fa14b84f-6ac9-5afb-9071-d7f977548559
+
+	/// (FTE x working days - planned leave days) x hours per FTE day. Groups of 5 people or more.
+	measure 'Available Hours' = SUM ( fact_capacity[AvailableHours] )
+		formatString: #,0
+		displayFolder: 3 Capacity
+		lineageTag: 9a9ea09b-3480-5ce0-83dd-26402d975844
+
+	/// Standard hours of the work delivered (production, QA, localisation review), booked in the week of delivery.
+	measure 'Workload Hours' = SUM ( fact_capacity[WorkloadHours] )
+		formatString: #,0
+		displayFolder: 3 Capacity
+		lineageTag: a1377051-2a19-5e8d-8b55-40a01f2ebc7f
+
+	/// Workload / available hours. Above 100 % = more work than planned capacity.
+	measure 'Capacity Utilisation %' = DIVIDE ( [Workload Hours], [Available Hours] )
+		formatString: 0%
+		displayFolder: 3 Capacity
+		lineageTag: 7f4c8e18-2a73-5259-bdc3-6a559957421b
+
+	/// Localisation jobs delivered, by completion date.
+	measure 'Loc Jobs Delivered' = CALCULATE ( COUNTROWS ( fact_loc_job ), fact_loc_job[IsDelivered] = TRUE () )
+		formatString: #,0
+		displayFolder: 4 Localisation
+		lineageTag: 7b2d4b8b-aa9f-50bf-a952-079a07f16a31
+
+	/// Jobs delivered on or before the platform due date.
+	measure 'Loc On Time %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_loc_job ), fact_loc_job[IsDelivered] = TRUE (), fact_loc_job[OnTime] = TRUE () ), [Loc Jobs Delivered] )
+		formatString: 0.0%
+		displayFolder: 4 Localisation
+		lineageTag: ff1cc1aa-0ff9-5399-b8bc-ff04867950ad
+
+	/// Median working days from job creation to delivery, in the handling hub's calendar.
+	measure 'Loc Turnaround Median (wd)' = CALCULATE ( MEDIAN ( fact_loc_job[TurnaroundWorkingDays] ), fact_loc_job[IsDelivered] = TRUE () )
+		formatString: 0.0
+		displayFolder: 4 Localisation
+		lineageTag: 358ed0b0-2014-5b66-829c-ed1addb4f4ce
+
+	/// Source words of delivered jobs.
+	measure 'Words Localised' = CALCULATE ( SUM ( fact_loc_job[WordCount] ), fact_loc_job[IsDelivered] = TRUE () )
+		formatString: #,0
+		displayFolder: 4 Localisation
+		lineageTag: 27bf2130-98d4-5f87-b61c-172cfe82e0ea
+
+	/// Rows read from the sources.
+	measure 'Rows Read' = SUM ( Checks[Rows] )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: 7e4cf8fb-7a08-5268-b3cd-f110afd92d39
+
+	/// Rows not used (total and title rows, test items, duplicates).
+	measure 'Rows Removed' = CALCULATE ( SUM ( Checks[Rows] ), LEFT ( Checks[RowCheck], 7 ) = "Removed" )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: c5d1749c-0d8a-58cc-a5a1-1cfd16fe5aa2
+
+	/// SharePoint rows already present in a tracker.
+	measure 'Duplicates Removed' = CALCULATE ( SUM ( Checks[Rows] ), Checks[RowCheck] = "Removed: duplicate of a tracker row" )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: 66bfbdf2-e4b3-5f9e-b81b-69462624bb61
+
+	/// Jobs whose language label is not in language_alias (kept as und): add the label to the mapping workbook.
+	measure 'Unmapped Labels' = CALCULATE ( SUM ( Checks[Rows] ), Checks[RowCheck] = "Kept: language label not mapped" )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: cc78dda5-8126-5377-b645-2afaefaf7a5d
+
+	/// The report's own value of the KPI named on the row (whole period, no filter).
+	measure 'Power BI Value' = SWITCH ( SELECTEDVALUE ( ref_expected[kpi_id] ), "REQ_DELIVERED", [Requests Delivered], "SLA_MET_PCT", [SLA Met %], "SLA_MET_CAL_PCT", [SLA Met % (calendar days)], "SLA_TARGET_PCT", [SLA Target %], "SLA_GAP_PTS", [SLA Gap to Target], "CYCLE_MEDIAN_WD", [Cycle Time Median (wd)], "CYCLE_P85_WD", [Cycle Time P85 (wd)], "REWORK_PCT", [Rework Rate %], "REQ_CREATED", [Requests Created], "WIP", [Open Requests], "BACKLOG_AGE_MEDIAN_WD", [Backlog Age Median (wd)], "OPEN_PAST_SLA_PCT", [Open Past SLA %], "AVAILABLE_HOURS", [Available Hours], "WORKLOAD_HOURS", [Workload Hours], "UTILISATION_PCT", [Capacity Utilisation %], "LOC_JOBS_DELIVERED", [Loc Jobs Delivered], "LOC_ON_TIME_PCT", [Loc On Time %], "LOC_TAT_MEDIAN_WD", [Loc Turnaround Median (wd)], "WORDS_LOCALISED", [Words Localised], "DUPLICATES_REMOVED", [Duplicates Removed], "ROWS_REMOVED", [Rows Removed], "UNMAPPED_LABELS", [Unmapped Labels] )
+		formatString: #,0.0000
+		displayFolder: 5 Checks
+		lineageTag: 63404b22-9541-56f2-9bb5-60f3404b07dc
+
+	/// Same KPI recalculated independently in SQL (sql/04_kpis.sql).
+	measure 'SQL Value' = SUM ( ref_expected[value] )
+		formatString: #,0.0000
+		displayFolder: 5 Checks
+		lineageTag: c9dc23b7-9971-5ec2-ac26-22753a4963b6
+
+	/// 1 when Power BI and SQL agree (0.0001 for ratios, 0.01 otherwise).
+	measure 'KPI Matches SQL' = VAR Pbi = [Power BI Value] VAR Sql = [SQL Value] VAR Tolerance = IF ( SELECTEDVALUE ( ref_expected[unit] ) = "ratio", 0.0001, 0.01 ) RETURN IF ( HASONEVALUE ( ref_expected[kpi_id] ), IF ( NOT ISBLANK ( Pbi ) && ABS ( Pbi - Sql ) <= Tolerance, 1, 0 ) )
+		formatString: 0
+		displayFolder: 5 Checks
+		lineageTag: 95d63a36-364b-5093-9e27-50ead9cdaa86
+
+	/// Number of KPIs where Power BI equals the SQL reference.
+	measure 'KPIs Matching SQL' = SUMX ( VALUES ( ref_expected[kpi_id] ), [KPI Matches SQL] )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: a3e5aefd-2397-5690-af87-da1f2e1c973a
+
+	/// KPIs compared with the SQL reference.
+	measure 'KPIs Checked' = DISTINCTCOUNT ( ref_expected[kpi_id] )
+		formatString: #,0
+		displayFolder: 5 Checks
+		lineageTag: e7c6db88-5074-5851-8511-08bc6b70a88b
+
+	column _
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: d0bc72a4-1026-52d5-a7c0-fd52512fb277
+		sourceColumn: _
+
+	partition _Measures = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				#table(type table [_ = text], {})
+

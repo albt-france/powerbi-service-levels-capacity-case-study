@@ -1,0 +1,50 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+queryGroup '1 Parameters'
+
+	annotation PBI_QueryGroupOrder = 0
+
+queryGroup '2 Functions'
+
+	annotation PBI_QueryGroupOrder = 1
+
+queryGroup '3 Reference'
+
+	annotation PBI_QueryGroupOrder = 2
+
+queryGroup '4 Staging'
+
+	annotation PBI_QueryGroupOrder = 3
+
+queryGroup '5 Model'
+
+	annotation PBI_QueryGroupOrder = 4
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["SourceMode", "DataFolder", "SharePointSiteUrl", "ReportDate", "fnGetFiles", "fnGetFile", "fnParseDate", "fnTitleKey", "fnCleanTracker", "ref_mappings_workbook", "map_column", "map_layout", "map_status", "map_language_alias", "map_languages", "map_hubs", "ref_public_holiday", "ref_cldr", "ref_capacity_workbook", "ref_standards", "stg_work_calendar", "stg_trackers", "stg_sharepoint", "stg_loc", "fact_request", "fact_loc_job", "fact_capacity", "dim_date", "dim_hub", "dim_team", "dim_request_type", "dim_language", "dim_status", "Checks", "ref_expected", "_Measures"]
+
+ref table fact_request
+ref table fact_loc_job
+ref table fact_capacity
+ref table dim_date
+ref table dim_hub
+ref table dim_team
+ref table dim_request_type
+ref table dim_language
+ref table dim_status
+ref table Checks
+ref table ref_expected
+ref table _Measures
+
+ref role 'Hub Lead AMS'
+ref role 'Hub Lead LON'
+ref role 'Hub Lead BCN'
+ref role 'Hub Lead NYC'

@@ -1,0 +1,140 @@
+source,check,value,rows
+AMS tracker,date pattern,(empty),166
+AMS tracker,date pattern,nn-nn-yyyy (text),3800
+AMS tracker,date pattern,nn/nn/yyyy (text),14079
+AMS tracker,header columns,Request ID | Title | Type | Brand | Date logged | Due | Delivered on | Status | Revisions | Owner,10
+AMS tracker,rows below the header,,6015
+AMS tracker,status value,CLOSED - CANCELLED,382
+AMS tracker,status value,COMPLETED,1397
+AMS tracker,status value,DELIVERED,1428
+AMS tracker,status value,DONE,2688
+AMS tracker,status value,IN PROGRESS,40
+AMS tracker,status value,NOT STARTED,11
+AMS tracker,status value,ON HOLD,46
+BCN tracker,date pattern,(empty),94
+BCN tracker,date pattern,nn/nn/yyyy (text),13775
+BCN tracker,header columns,ID solicitud | Marca | Tipo | Título | Fecha entrada | Fecha límite | Fecha entrega | Estado | Revisiones | Responsable,10
+BCN tracker,rows below the header,,4623
+BCN tracker,status value,CANCELADO,273
+BCN tracker,status value,DONE,1459
+BCN tracker,status value,EN CURSO,31
+BCN tracker,status value,EN ESPERA,52
+BCN tracker,status value,ENTREGADO,2797
+BCN tracker,status value,PENDIENTE,11
+LON tracker,date pattern,(empty),83
+LON tracker,date pattern,Excel date,15865
+LON tracker,header columns,Ref | Brand | Work type | Title | Received | Deadline | Completed | State | Rounds | Assignee,10
+LON tracker,rows below the header,,5316
+LON tracker,status value,5315 ITEMS,1
+LON tracker,status value,CLOSED - CANCELLED,320
+LON tracker,status value,COMPLETE,1670
+LON tracker,status value,COMPLETED,1590
+LON tracker,status value,DELIVERED,1655
+LON tracker,status value,PARKED,55
+LON tracker,status value,TO DO,5
+LON tracker,status value,WIP,20
+Localisation platform,distinct target_lang labels,,80
+Localisation platform,rows,,119258
+Localisation platform,status value,Cancelled,2400
+Localisation platform,status value,Completed,62068
+Localisation platform,status value,Delivered,53441
+Localisation platform,status value,In review,677
+Localisation platform,status value,In translation,672
+Localisation platform,target_lang label,BR-pt,1235
+Localisation platform,target_lang label,CA-fr,1551
+Localisation platform,target_lang label,Catalan,1007
+Localisation platform,target_lang label,Catalan (ES),960
+Localisation platform,target_lang label,DE-de,1562
+Localisation platform,target_lang label,Deutsh,31
+Localisation platform,target_lang label,Dutch,1524
+Localisation platform,target_lang label,Dutch (NL),1584
+Localisation platform,target_lang label,ES-ca,1033
+Localisation platform,target_lang label,ES-es,1177
+Localisation platform,target_lang label,English (US),1540
+Localisation platform,target_lang label,FR-fr,2824
+Localisation platform,target_lang label,Fench (FR),9
+Localisation platform,target_lang label,French (CA),1529
+Localisation platform,target_lang label,French (FR),2826
+Localisation platform,target_lang label,German,1592
+Localisation platform,target_lang label,German (DE),1512
+Localisation platform,target_lang label,IT-it,1000
+Localisation platform,target_lang label,Italian,998
+Localisation platform,target_lang label,Italian (IT),1003
+Localisation platform,target_lang label,JP-ja,2306
+Localisation platform,target_lang label,Japanese,2306
+Localisation platform,target_lang label,Japanese (JP),2361
+Localisation platform,target_lang label,MX-es,1579
+Localisation platform,target_lang label,NL-nl,1486
+Localisation platform,target_lang label,PL-pl,1579
+Localisation platform,target_lang label,PT-pt,1163
+Localisation platform,target_lang label,Polish,1634
+Localisation platform,target_lang label,Polish (PL),1578
+Localisation platform,target_lang label,Portugese (BR),7
+Localisation platform,target_lang label,Portuguese (BR),1166
+Localisation platform,target_lang label,Portuguese (PT),1261
+Localisation platform,target_lang label,SE-sv,1582
+Localisation platform,target_lang label,Spanish (ES),1206
+Localisation platform,target_lang label,Spanish (MX),1583
+Localisation platform,target_lang label,Swedish,1564
+Localisation platform,target_lang label,Swedish (SE),1620
+Localisation platform,target_lang label,US-en,1495
+Localisation platform,target_lang label,ca-ES,1082
+Localisation platform,target_lang label,ca-es,970
+Localisation platform,target_lang label,ca_ES,1032
+Localisation platform,target_lang label,de-DE,1549
+Localisation platform,target_lang label,de-de,1593
+Localisation platform,target_lang label,de_DE,1578
+Localisation platform,target_lang label,en-US,1619
+Localisation platform,target_lang label,en-us,1492
+Localisation platform,target_lang label,en_US,1523
+Localisation platform,target_lang label,es-ES,1223
+Localisation platform,target_lang label,es-MX,1476
+Localisation platform,target_lang label,es-es,1238
+Localisation platform,target_lang label,es-mx,1610
+Localisation platform,target_lang label,es_ES,1177
+Localisation platform,target_lang label,es_MX,1567
+Localisation platform,target_lang label,fr-CA,1544
+Localisation platform,target_lang label,fr-FR,2869
+Localisation platform,target_lang label,fr-ca,1571
+Localisation platform,target_lang label,fr-fr,2721
+Localisation platform,target_lang label,fr_CA,1569
+Localisation platform,target_lang label,fr_FR,2786
+Localisation platform,target_lang label,it-IT,1012
+Localisation platform,target_lang label,it-it,975
+Localisation platform,target_lang label,it_IT,1071
+Localisation platform,target_lang label,ja-JP,2361
+Localisation platform,target_lang label,ja-jp,2380
+Localisation platform,target_lang label,ja_JP,2379
+Localisation platform,target_lang label,nl-NL,1600
+Localisation platform,target_lang label,nl-nl,1567
+Localisation platform,target_lang label,nl_NL,1621
+Localisation platform,target_lang label,pl-PL,1618
+Localisation platform,target_lang label,pl-pl,1539
+Localisation platform,target_lang label,pl_PL,1518
+Localisation platform,target_lang label,pt-BR,1228
+Localisation platform,target_lang label,pt-PT,1206
+Localisation platform,target_lang label,pt-br,1201
+Localisation platform,target_lang label,pt-pt,1261
+Localisation platform,target_lang label,pt_BR,1214
+Localisation platform,target_lang label,pt_PT,1143
+Localisation platform,target_lang label,sv-SE,1551
+Localisation platform,target_lang label,sv-se,1516
+Localisation platform,target_lang label,sv_SE,1535
+Localisation platform,word_count with thousands separator,,5426
+NYC tracker,date pattern,(empty),72
+NYC tracker,date pattern,nn/nn/yyyy (text),13230
+NYC tracker,header columns,Ticket # | Created | Request Type | Title | Brand | Due Date | Shipped | Status | Revision Count | Owner | late_flag,11
+NYC tracker,rows below the header,,4434
+NYC tracker,status value,BACKLOG,12
+NYC tracker,status value,BLOCKED,37
+NYC tracker,status value,DONE,1394
+NYC tracker,status value,KILLED,243
+NYC tracker,status value,SHIPPED,2725
+NYC tracker,status value,WIP,23
+SharePoint list,empty Completed,,132
+SharePoint list,rows,,6424
+SharePoint list,status value,Cancelled,401
+SharePoint list,status value,Completed,5891
+SharePoint list,status value,In progress,45
+SharePoint list,status value,On hold,59
+SharePoint list,status value,Submitted,28

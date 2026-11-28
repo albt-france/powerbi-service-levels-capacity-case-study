@@ -1,0 +1,6 @@
+role 'Hub Lead AMS'
+	modelPermission: read
+
+	tablePermission dim_hub = dim_hub[HubCode] = "AMS"
+
+	annotation PBI_Id = 7e3b73f9054b5e87bd70b8a0ea3aed57

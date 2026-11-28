@@ -1,0 +1,43 @@
+table ref_expected
+	lineageTag: 50245b85-ca84-59de-986e-a25758f9f073
+	isHidden
+
+	column kpi_id
+		dataType: string
+		summarizeBy: none
+		lineageTag: a80b1be7-1ccc-5b1a-96f4-1c1234d811bb
+		sourceColumn: kpi_id
+
+	column scope
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: f4f3936a-51ff-5eec-93da-ccbe768efafa
+		sourceColumn: scope
+
+	column value
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: 79385830-5dc0-5f97-b6f4-f4b3317d5263
+		sourceColumn: value
+
+	column unit
+		dataType: string
+		summarizeBy: none
+		lineageTag: ac911858-0512-5d46-91d0-b5ffb5a6a763
+		sourceColumn: unit
+
+	partition ref_expected = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Independent SQL recalculation (sql/04_kpis.sql): the Checks page compares each KPI with it
+				let
+				    Source = Csv.Document(fnGetFile("reference", "expected_values.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    PromoteHeader = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(PromoteHeader, {{"kpi_id", type text}, {"scope", type text}, {"value", type number}, {"unit", type text}}, "en-US"),
+				    TotalOnly = Table.SelectRows(Typed, each [scope] = "Total")
+				in
+				    TotalOnly
+

@@ -1,0 +1,362 @@
+expression SourceMode = "Local" meta [IsParameterQuery=true, List={"Local", "SharePoint"}, DefaultValue="Local", Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 9839ed90-e19b-5f3b-9f44-a72fcb1d28fa
+	queryGroup: '1 Parameters'
+
+	annotation PBI_ResultType = Text
+
+expression DataFolder = "C:\case-study\data\sources\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 24be55a8-0ee3-5925-a537-d4a01bfd7a8a
+	queryGroup: '1 Parameters'
+
+	annotation PBI_ResultType = Text
+
+expression SharePointSiteUrl = "https://contoso.sharepoint.com/sites/ContentOps" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 628dec48-43d8-5976-acca-381a7c83442b
+	queryGroup: '1 Parameters'
+
+	annotation PBI_ResultType = Text
+
+expression ReportDate = "2026-11-27" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: f436ee83-125d-5e40-9733-57a3444e3c7f
+	queryGroup: '1 Parameters'
+
+	annotation PBI_ResultType = Text
+
+expression fnGetFiles =
+		// Lists the files of one source folder: on disk (SourceMode = "Local") or in the SharePoint site's document library.
+		// SharePoint.Files takes the SITE url (not the library url); the folder is then found in [Folder Path].
+		(subfolder as text) as table =>
+		let
+		    Files =
+		        if SourceMode = "SharePoint" then
+		            Table.SelectRows(SharePoint.Files(SharePointSiteUrl, [ApiVersion = 15]), each Text.Contains([Folder Path], "/" & subfolder & "/"))
+		        else
+		            Folder.Files(DataFolder & subfolder),
+		    // Excel lock files (~$...) appear while someone has a workbook open
+		    WithoutLockFiles = Table.SelectRows(Files, each not Text.StartsWith([Name], "~$")),
+		    Result = Table.SelectColumns(WithoutLockFiles, {"Content", "Name", "Folder Path"})
+		in
+		    Result
+	lineageTag: 522c5785-d400-5f72-9b8f-00a0026c21fc
+	queryGroup: '2 Functions'
+
+	annotation PBI_ResultType = Function
+
+expression fnGetFile =
+		// Returns the content of one named file in a source folder.
+		(subfolder as text, fileName as text) as binary =>
+		let
+		    Files = fnGetFiles(subfolder),
+		    Match = Table.SelectRows(Files, each [Name] = fileName),
+		    Content = Match{0}[Content]
+		in
+		    Content
+	lineageTag: ff1aa93c-ea4e-5b35-a23f-c4a4ffd4ec97
+	queryGroup: '2 Functions'
+
+	annotation PBI_ResultType = Function
+
+expression fnParseDate =
+		// Real Excel dates arrive as date or datetime. Text dates are read with the format the hub declared for their
+		// separator in tracker_layout (Amsterdam: dd-MM-yyyy before July 2025, MM/dd/yyyy after). Unreadable -> null.
+		(value as any, dashFormat as nullable text, slashFormat as nullable text) as nullable date =>
+		let
+		    AsText = if value is text then Text.Trim(value) else null,
+		    Format =
+		        if AsText = null or AsText = "" then null
+		        else if Text.Contains(AsText, "/") then slashFormat
+		        else if Text.Contains(AsText, "-") then dashFormat
+		        else null,
+		    Result =
+		        if value = null then null
+		        else if value is date then value
+		        else if value is datetime then Date.From(value)
+		        else if value is number then Date.From(value)
+		        else if Format = null then null
+		        else try Date.FromText(AsText, [Format = Format, Culture = "en-US"]) otherwise null
+		in
+		    Result
+	lineageTag: 1a99b002-9e29-5d6b-9549-75ed83c29f0e
+	queryGroup: '2 Functions'
+
+	annotation PBI_ResultType = Function
+
+expression fnTitleKey =
+		// Normalised title used to find the same request in two sources: lower case, single spaces, trimmed.
+		(title as nullable text) as nullable text =>
+		    if title = null then null
+		    else Text.Lower(Text.Combine(List.Select(Text.SplitAny(title, " #(tab)#(cr)#(lf)"), each _ <> ""), " "))
+	lineageTag: 123d0755-fdc0-5b3a-931c-aeb88db5165e
+	queryGroup: '2 Functions'
+
+	annotation PBI_ResultType = Function
+
+expression fnCleanTracker =
+		// Cleans ONE hub tracker. The differences between trackers live in the mapping workbook, not in this code:
+		// tracker_layout (title rows, date formats) and column_map (source column -> standard column).
+		(content as binary, hub as text) as table =>
+		let
+		    Layout = map_layout{[Hub = hub]},
+		    Workbook = Excel.Workbook(content, false, true),
+		    Sheet = Workbook{[Item = "Tracker", Kind = "Sheet"]}[Data],
+		    // 1. drop the title / group rows above the real header, then use the header row as column names
+		    SkipTitleRows = Table.Skip(Sheet, Layout[HeaderRowsToSkip]),
+		    PromoteHeader = Table.PromoteHeaders(SkipTitleRows, [PromoteAllScalars = true]),
+		    // 2. rename this hub's columns to the standard names; columns not in column_map (Owner, late_flag) are not kept
+		    HubMap = Table.SelectRows(map_column, each [Hub] = hub and [SourceColumn] <> [StandardColumn]),
+		    Renamed = Table.RenameColumns(PromoteHeader, Table.ToRows(Table.SelectColumns(HubMap, {"SourceColumn", "StandardColumn"})), MissingField.Ignore),
+		    StandardColumns = Table.SelectColumns(Renamed, {"SourceId", "Title", "RequestType", "Brand", "CreatedDate", "DeliveredDate", "StatusRaw", "Revisions"}, MissingField.UseNull),
+		    // 3. merged cells: some trackers type the brand once per block
+		    FillBrandDown = Table.FillDown(StandardColumns, {"Brand"}),
+		    // 4. dates with the hub's formats, numbers typed as text, ids and labels as text
+		    ReadDates = Table.TransformColumns(FillBrandDown, {
+		        {"CreatedDate", each fnParseDate(_, Layout[DashDateFormat], Layout[SlashDateFormat]), type nullable date},
+		        {"DeliveredDate", each fnParseDate(_, Layout[DashDateFormat], Layout[SlashDateFormat]), type nullable date}}),
+		    ReadNumbers = Table.TransformColumns(ReadDates, {{"Revisions", each try Int64.From(Number.FromText(Text.Trim(Text.From(_)), "en-US")) otherwise null, Int64.Type}}),
+		    ReadTexts = Table.TransformColumns(ReadNumbers, {
+		        {"SourceId", each if _ = null then null else Text.From(_), type nullable text},
+		        {"Title", each if _ = null then null else Text.From(_), type nullable text},
+		        {"RequestType", each if _ = null then null else Text.From(_), type nullable text},
+		        {"Brand", each if _ = null then null else Text.From(_), type nullable text},
+		        {"StatusRaw", each if _ = null then null else Text.From(_), type nullable text}}),
+		    // 5. keep every row but say why it is not used (shown on the Checks page)
+		    AddRowCheck = Table.AddColumn(ReadTexts, "RowCheck", each
+		        if [Title] = null or Text.Trim([Title]) = "" then "Removed: total or section row"
+		        else if [CreatedDate] = null then "Removed: unreadable created date"
+		        else "OK", type text),
+		    AddHub = Table.AddColumn(AddRowCheck, "HubCode", each hub, type text),
+		    AddSource = Table.AddColumn(AddHub, "Source", each hub & " tracker", type text)
+		in
+		    AddSource
+	lineageTag: 3ba6a60d-10a7-5f0d-a6c5-4df6131b13df
+	queryGroup: '2 Functions'
+
+	annotation PBI_ResultType = Function
+
+expression ref_mappings_workbook =
+		// Business-owned mapping workbook: the only file to edit when a source changes (see docs/handover_guide.md)
+		let
+		    Source = Excel.Workbook(fnGetFile("reference", "mappings.xlsx"), true, true)
+		in
+		    Source
+	lineageTag: 25622ea4-e7c0-554d-8299-1685a85cbb38
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_column =
+		let
+		    Sheet = ref_mappings_workbook{[Item = "column_map", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"Hub", type text}, {"SourceColumn", type text}, {"StandardColumn", type text}})
+		in
+		    Typed
+	lineageTag: 61b508f2-7f85-5900-a22f-fbeaf4da3e17
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_layout =
+		let
+		    Sheet = ref_mappings_workbook{[Item = "tracker_layout", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"Hub", type text}, {"HeaderRowsToSkip", Int64.Type}, {"DashDateFormat", type text}, {"SlashDateFormat", type text}, {"Notes", type text}})
+		in
+		    Typed
+	lineageTag: 8880cc1c-6817-56b5-bb87-89cfe0b10ba2
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_status =
+		// Every status spelling found in any source (upper case) -> one of 5 standard statuses
+		let
+		    Sheet = ref_mappings_workbook{[Item = "status_map", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"StatusKey", type text}, {"Status", type text}})
+		in
+		    Typed
+	lineageTag: d664fb09-4a12-5ef3-9315-af9d1ed97765
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_language_alias =
+		// Language labels seen in the platform export (upper case, "_" read as "-") -> CLDR locale code
+		let
+		    Sheet = ref_mappings_workbook{[Item = "language_alias", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"Alias", type text}, {"LocaleCode", type text}})
+		in
+		    Typed
+	lineageTag: 25843ad7-81d5-5a23-b1f1-39f47855d3c2
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_languages =
+		let
+		    Sheet = ref_mappings_workbook{[Item = "languages", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"LocaleCode", type text}, {"HandlingHub", type text}})
+		in
+		    Typed
+	lineageTag: e8c9f432-1fbe-5a75-88ca-96f933c9a6c0
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression map_hubs =
+		let
+		    Sheet = ref_mappings_workbook{[Item = "hubs", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"HubCode", type text}, {"HubName", type text}, {"Country", type text}, {"HolidayRegion", type text}, {"Sort", Int64.Type}})
+		in
+		    Typed
+	lineageTag: 0640cfbe-6ec6-5250-af40-e8f1700c2e1f
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression ref_public_holiday =
+		// PUBLIC DATA: Nager.Date public holidays, national + hub region (see src/fetch_reference.py). Add next year's rows here.
+		let
+		    Source = Csv.Document(fnGetFile("reference", "public_holidays.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    PromoteHeader = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    Typed = Table.TransformColumnTypes(PromoteHeader, {{"Hub", type text}, {"Date", type date}, {"Name", type text}, {"Scope", type text}}, "en-US")
+		in
+		    Typed
+	lineageTag: c1610353-2cd5-50f1-b00d-405e4c3a1fe1
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression ref_cldr =
+		// PUBLIC DATA: Unicode CLDR locale codes and English names (Unicode License v3)
+		let
+		    Source = Csv.Document(fnGetFile("reference", "cldr_locales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    PromoteHeader = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    Typed = Table.TransformColumnTypes(PromoteHeader, {{"LocaleCode", type text}, {"Language", type text}, {"Region", type text}})
+		in
+		    Typed
+	lineageTag: d9f3d0a1-b287-5b05-8355-57a5747c5086
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression ref_capacity_workbook =
+		let
+		    Source = Excel.Workbook(fnGetFile("capacity", "capacity_plan.xlsx"), true, true)
+		in
+		    Source
+	lineageTag: 6573bd1a-5f65-5925-bc3e-484198183405
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression ref_standards =
+		// Key / value standards (hours per FTE day, QA hours, localisation review rate...)
+		let
+		    Sheet = ref_capacity_workbook{[Item = "Standards", Kind = "Sheet"]}[Data],
+		    Typed = Table.TransformColumnTypes(Sheet, {{"Parameter", type text}, {"Value", type number}, {"Meaning", type text}})
+		in
+		    Typed
+	lineageTag: c1f8fc1c-c667-595a-a7c9-4d08c63b1f44
+	queryGroup: '3 Reference'
+
+	annotation PBI_ResultType = Table
+
+expression stg_work_calendar =
+		// One row per hub and date: working day (Mon-Fri, not a public holiday of the hub) and a running working-day index.
+		// Working days between two dates = index(end) - index(start).
+		let
+		    Holidays = Table.Buffer(ref_public_holiday),
+		    StartDate = #date(2025, 1, 1),
+		    EndDate = #date(2026, 12, 31),
+		    Dates = List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)),
+		    PerHub = List.Transform(map_hubs[HubCode], (hub) =>
+		        let
+		            HubHolidays = List.Buffer(Table.SelectRows(Holidays, each [Hub] = hub)[Date]),
+		            Flags = List.Buffer(List.Transform(Dates, (d) => if Date.DayOfWeek(d, Day.Monday) < 5 and not List.Contains(HubHolidays, d) then 1 else 0)),
+		            RunningIndex = List.Generate(() => [i = 0, total = Flags{0}], each [i] < List.Count(Flags), each [i = [i] + 1, total = [total] + Flags{[i] + 1}], each [total]),
+		            WeekStarts = List.Transform(Dates, each Date.StartOfWeek(_, Day.Monday))
+		        in
+		            Table.FromColumns({List.Repeat({hub}, List.Count(Dates)), Dates, Flags, RunningIndex, WeekStarts},
+		                type table [Hub = text, Date = date, IsWorkingDay = Int64.Type, WorkingDayIndex = Int64.Type, WeekStart = date])),
+		    Calendar = Table.Buffer(Table.Combine(PerHub))
+		in
+		    Calendar
+	lineageTag: faf59ad5-096b-582f-94fe-2e9bcd627c69
+	queryGroup: '4 Staging'
+
+	annotation PBI_ResultType = Table
+
+expression stg_trackers =
+		// Combine by folder: every *_tracker.xlsx in "trackers" goes through fnCleanTracker (a new hub = a new file + mapping rows)
+		let
+		    Files = fnGetFiles("trackers"),
+		    TrackerFiles = Table.SelectRows(Files, each Text.EndsWith([Name], "_tracker.xlsx")),
+		    AddHub = Table.AddColumn(TrackerFiles, "Hub", each Text.BeforeDelimiter([Name], "_"), type text),
+		    CleanEachFile = Table.AddColumn(AddHub, "Rows", each fnCleanTracker([Content], [Hub])),
+		    Combined = Table.Combine(CleanEachFile[Rows])
+		in
+		    Combined
+	lineageTag: 57cb1e88-512e-50ec-8ebb-f643338f75ea
+	queryGroup: '4 Staging'
+
+	annotation PBI_ResultType = Table
+
+expression stg_sharepoint =
+		// SharePoint list export (intake form). Rows also typed in a tracker are duplicates: the tracker row is kept.
+		let
+		    Source = Csv.Document(fnGetFile("sharepoint", "requests_list_export.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    PromoteHeader = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    MergeHub = Table.NestedJoin(PromoteHeader, {"Hub"}, map_hubs, {"HubName"}, "HubTable", JoinKind.LeftOuter),
+		    ExpandHub = Table.ExpandTableColumn(MergeHub, "HubTable", {"HubCode"}),
+		    Renamed = Table.RenameColumns(ExpandHub, {{"Request type", "RequestType"}, {"Status", "StatusRaw"}, {"Revision rounds", "Revisions"}}),
+		    AddSourceId = Table.AddColumn(Renamed, "SourceId", each "SP-" & [ID], type text),
+		    // Created is an ISO timestamp in UTC: the date part is the local working date for every hub (times 07:00-21:00 UTC)
+		    AddCreated = Table.AddColumn(AddSourceId, "CreatedDate", each Date.FromText(Text.Start([Created], 10), [Format = "yyyy-MM-dd", Culture = "en-US"]), type date),
+		    AddDelivered = Table.AddColumn(AddCreated, "DeliveredDate", each if [Completed] = null or [Completed] = "" then null else Date.FromText([Completed], [Format = "yyyy-MM-dd", Culture = "en-US"]), type nullable date),
+		    ReadNumbers = Table.TransformColumns(AddDelivered, {{"Revisions", each try Int64.From(Number.FromText(_, "en-US")) otherwise null, Int64.Type}}),
+		    // duplicates: same normalised title as a kept tracker row (ids differ between systems)
+		    AddTitleKey = Table.AddColumn(ReadNumbers, "TitleKey", each fnTitleKey([Title]), type text),
+		    TrackerKeys = Table.Distinct(Table.SelectColumns(Table.AddColumn(Table.SelectRows(stg_trackers, each [RowCheck] = "OK"), "TitleKey", each fnTitleKey([Title]), type text), {"TitleKey"})),
+		    FlagTrackerKeys = Table.AddColumn(TrackerKeys, "InTracker", each true, type logical),
+		    MergeTracker = Table.NestedJoin(AddTitleKey, {"TitleKey"}, FlagTrackerKeys, {"TitleKey"}, "Tracker", JoinKind.LeftOuter),
+		    ExpandTracker = Table.ExpandTableColumn(MergeTracker, "Tracker", {"InTracker"}),
+		    AddRowCheck = Table.AddColumn(ExpandTracker, "RowCheck", each
+		        if Text.StartsWith(Text.Upper([Title]), "TEST") then "Removed: test item"
+		        else if [InTracker] = true then "Removed: duplicate of a tracker row"
+		        else "OK", type text),
+		    AddSource = Table.AddColumn(AddRowCheck, "Source", each "SharePoint list", type text),
+		    Kept = Table.SelectColumns(AddSource, {"HubCode", "Source", "SourceId", "Title", "Brand", "RequestType", "CreatedDate", "DeliveredDate", "StatusRaw", "Revisions", "RowCheck"})
+		in
+		    Kept
+	lineageTag: 7e0ea22a-1328-5595-8ede-cf3f38768b1f
+	queryGroup: '4 Staging'
+
+	annotation PBI_ResultType = Table
+
+expression stg_loc =
+		// Translation platform export: labels -> CLDR codes, numbers with separators, timestamps -> dates
+		let
+		    Source = Csv.Document(fnGetFile("platform", "localisation_jobs_export.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    PromoteHeader = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+		    AddAlias = Table.AddColumn(PromoteHeader, "Alias", each Text.Replace(Text.Upper(Text.Trim([target_lang])), "_", "-"), type text),
+		    MergeAlias = Table.NestedJoin(AddAlias, {"Alias"}, map_language_alias, {"Alias"}, "AliasTable", JoinKind.LeftOuter),
+		    ExpandAlias = Table.ExpandTableColumn(MergeAlias, "AliasTable", {"LocaleCode"}),
+		    AddRowCheck = Table.AddColumn(ExpandAlias, "RowCheck", each if [LocaleCode] = null then "Kept: language label not mapped" else "OK", type text),
+		    // unknown labels are kept under the CLDR code "und" (undetermined) and listed on the Checks page
+		    UnknownToUnd = Table.ReplaceValue(AddRowCheck, null, "und", Replacer.ReplaceValue, {"LocaleCode"}),
+		    AddWords = Table.AddColumn(UnknownToUnd, "WordCount", each Int64.From(Number.FromText(Text.Remove([word_count], {",", " "}), "en-US")), Int64.Type),
+		    AddCreated = Table.AddColumn(AddWords, "CreatedDate", each Date.FromText(Text.Start([created_at], 10), [Format = "yyyy-MM-dd", Culture = "en-US"]), type date),
+		    AddDue = Table.AddColumn(AddCreated, "DueDate", each Date.FromText(Text.Start([due_at], 10), [Format = "yyyy-MM-dd", Culture = "en-US"]), type date),
+		    AddCompleted = Table.AddColumn(AddDue, "CompletedRaw", each if [completed_at] = null or [completed_at] = "" then null else Date.FromText(Text.Start([completed_at], 10), [Format = "yyyy-MM-dd", Culture = "en-US"]), type nullable date),
+		    AddStatusKey = Table.AddColumn(AddCompleted, "StatusKey", each Text.Upper(Text.Trim([status])), type text),
+		    MergeStatus = Table.NestedJoin(AddStatusKey, {"StatusKey"}, map_status, {"StatusKey"}, "StatusTable", JoinKind.LeftOuter),
+		    ExpandStatus = Table.ExpandTableColumn(MergeStatus, "StatusTable", {"Status"}),
+		    UnmappedStatus = Table.ReplaceValue(ExpandStatus, null, "Unmapped", Replacer.ReplaceValue, {"Status"}),
+		    Renamed = Table.RenameColumns(UnmappedStatus, {{"job_id", "JobId"}}),
+		    Kept = Table.SelectColumns(Renamed, {"JobId", "LocaleCode", "WordCount", "CreatedDate", "DueDate", "CompletedRaw", "Status", "RowCheck"})
+		in
+		    Kept
+	lineageTag: 7f5d5981-7acb-51fb-b210-1f5229865ab4
+	queryGroup: '4 Staging'
+
+	annotation PBI_ResultType = Table
+

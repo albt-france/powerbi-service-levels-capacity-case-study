@@ -1,0 +1,112 @@
+table dim_date
+	lineageTag: 2bfbb538-04e6-5e59-a95d-9c54f0d5fa1b
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: 685230de-b01b-5987-864b-97c04240f890
+		sourceColumn: Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 5efc325c-e396-56be-b512-98e562928ab4
+		sourceColumn: Year
+
+	column MonthNumber
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: afd7443a-3bdb-5aee-b423-c32a6e566228
+		sourceColumn: MonthNumber
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		lineageTag: b572739a-07b9-564c-a789-b9717d176949
+		sourceColumn: Month
+		sortByColumn: MonthNumber
+
+	column YearMonth
+		dataType: string
+		summarizeBy: none
+		lineageTag: 6cc63562-184c-50cf-8250-9342e7490245
+		sourceColumn: YearMonth
+		sortByColumn: YearMonthNumber
+
+	column YearMonthNumber
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: ad361e9b-711c-5017-a614-39552bd5a072
+		sourceColumn: YearMonthNumber
+
+	column YearQuarter
+		dataType: string
+		summarizeBy: none
+		lineageTag: f2de0982-094c-523d-969d-c37cea7f4e4e
+		sourceColumn: YearQuarter
+
+	column WeekStart
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: 732effa3-6b65-5719-ad0f-87b00759c7f9
+		sourceColumn: WeekStart
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'WorkingDay AMS'
+		dataType: int64
+		summarizeBy: none
+		lineageTag: de7f5447-a793-50c1-912e-655fe979fb7f
+		sourceColumn: WorkingDay AMS
+
+	column 'WorkingDay LON'
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 23917774-6832-5a5c-817d-95274a560e1f
+		sourceColumn: WorkingDay LON
+
+	column 'WorkingDay BCN'
+		dataType: int64
+		summarizeBy: none
+		lineageTag: fe46eae5-abfb-5974-9b69-e2abc2ab81fa
+		sourceColumn: WorkingDay BCN
+
+	column 'WorkingDay NYC'
+		dataType: int64
+		summarizeBy: none
+		lineageTag: 8451b9a2-7484-5c04-b610-f188ef6263f1
+		sourceColumn: WorkingDay NYC
+
+	partition dim_date = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Date table with a working-day flag per hub (public holidays of the hub removed)
+				let
+				    StartDate = #date(2024, 12, 30),
+				    EndDate = #date(2026, 12, 31),
+				    Dates = Table.FromList(List.Dates(StartDate, Duration.Days(EndDate - StartDate) + 1, #duration(1, 0, 0, 0)), Splitter.SplitByNothing(), type table [Date = date]),
+				    AddYear = Table.AddColumn(Dates, "Year", each Date.Year([Date]), Int64.Type),
+				    AddMonthNumber = Table.AddColumn(AddYear, "MonthNumber", each Date.Month([Date]), Int64.Type),
+				    AddMonth = Table.AddColumn(AddMonthNumber, "Month", each Date.ToText([Date], [Format = "MMM", Culture = "en-US"]), type text),
+				    AddYearMonth = Table.AddColumn(AddMonth, "YearMonth", each Date.ToText([Date], [Format = "yyyy-MM", Culture = "en-US"]), type text),
+				    AddYearMonthNumber = Table.AddColumn(AddYearMonth, "YearMonthNumber", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    AddYearQuarter = Table.AddColumn(AddYearMonthNumber, "YearQuarter", each Text.From(Date.Year([Date])) & "-Q" & Text.From(Date.QuarterOfYear([Date])), type text),
+				    AddWeekStart = Table.AddColumn(AddYearQuarter, "WeekStart", each Date.StartOfWeek([Date], Day.Monday), type date),
+				    Flags = Table.Pivot(Table.SelectColumns(stg_work_calendar, {"Hub", "Date", "IsWorkingDay"}), map_hubs[HubCode], "Hub", "IsWorkingDay", List.Sum),
+				    RenamedFlags = Table.RenameColumns(Flags, List.Transform(map_hubs[HubCode], each {_, "WorkingDay " & _})),
+				    MergeFlags = Table.NestedJoin(AddWeekStart, {"Date"}, RenamedFlags, {"Date"}, "FlagTable", JoinKind.LeftOuter),
+				    ExpandFlags = Table.ExpandTableColumn(MergeFlags, "FlagTable", List.Transform(map_hubs[HubCode], each "WorkingDay " & _)),
+				    NoFlag = Table.ReplaceValue(ExpandFlags, null, 0, Replacer.ReplaceValue, List.Transform(map_hubs[HubCode], each "WorkingDay " & _)),
+				    Typed = Table.TransformColumnTypes(NoFlag, List.Transform(map_hubs[HubCode], each {"WorkingDay " & _, Int64.Type}))
+				in
+				    Typed
+

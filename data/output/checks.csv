@@ -1,0 +1,12 @@
+Source,RowCheck,Rows
+AMS tracker,OK,5992
+AMS tracker,Removed: total or section row,23
+BCN tracker,OK,4623
+LON tracker,OK,5315
+LON tracker,Removed: total or section row,1
+Localisation platform,Kept: language label not mapped,47
+Localisation platform,OK,119211
+NYC tracker,OK,4434
+SharePoint list,OK,4461
+SharePoint list,Removed: duplicate of a tracker row,1943
+SharePoint list,Removed: test item,20

@@ -1,0 +1,22 @@
+table dim_team
+	lineageTag: d5015dd5-be4a-596f-8f49-af82741fb0c8
+
+	column TeamCode
+		dataType: string
+		isKey
+		summarizeBy: none
+		lineageTag: 999f5d29-4585-5cef-b821-e8f60a919dd8
+		sourceColumn: TeamCode
+
+	partition dim_team = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Teams as planned in the capacity workbook
+				let
+				    Teams = Table.Distinct(Table.SelectColumns(ref_capacity_workbook{[Item = "FTE", Kind = "Sheet"]}[Data], {"Team"})),
+				    Renamed = Table.RenameColumns(Teams, {{"Team", "TeamCode"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"TeamCode", type text}})
+				in
+				    Typed
+

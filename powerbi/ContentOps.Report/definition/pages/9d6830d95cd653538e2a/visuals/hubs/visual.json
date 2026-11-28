@@ -1,0 +1,144 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "hubs",
+  "position": {
+    "x": 20,
+    "y": 504,
+    "z": 1004,
+    "height": 176,
+    "width": 1240,
+    "tabOrder": 5060
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_hub"
+                    }
+                  },
+                  "Property": "HubName"
+                }
+              },
+              "queryRef": "dim_hub.HubName",
+              "nativeQueryRef": "HubName",
+              "displayName": "Hub"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Requests Delivered"
+                }
+              },
+              "queryRef": "_Measures.Requests Delivered",
+              "nativeQueryRef": "Requests Delivered"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "SLA Met %"
+                }
+              },
+              "queryRef": "_Measures.SLA Met %",
+              "nativeQueryRef": "SLA Met %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "SLA Met % (calendar days)"
+                }
+              },
+              "queryRef": "_Measures.SLA Met % (calendar days)",
+              "nativeQueryRef": "SLA Met % (calendar days)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "SLA Gap to Target"
+                }
+              },
+              "queryRef": "_Measures.SLA Gap to Target",
+              "nativeQueryRef": "SLA Gap to Target"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "SLA Met % YTD"
+                }
+              },
+              "queryRef": "_Measures.SLA Met % YTD",
+              "nativeQueryRef": "SLA Met % YTD"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'By hub'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Table of service levels by hub'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

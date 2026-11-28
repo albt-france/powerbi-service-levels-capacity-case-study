@@ -1,0 +1,16 @@
+LocaleCode,Language,Region,InCldrFull
+nl-NL,Dutch,Netherlands,True
+de-DE,German,Germany,True
+sv-SE,Swedish,Sweden,True
+pl-PL,Polish,Poland,True
+fr-FR,French,France,True
+ja-JP,Japanese,Japan,True
+es-ES,Spanish,Spain,True
+ca-ES,Catalan,Spain,True
+it-IT,Italian,Italy,True
+pt-PT,Portuguese,Portugal,True
+pt-BR,Portuguese,Brazil,True
+en-US,English,United States,True
+es-MX,Spanish,Mexico,True
+fr-CA,French,Canada,True
+und,Unknown language,,True

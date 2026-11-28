@@ -1,0 +1,6 @@
+role 'Hub Lead NYC'
+	modelPermission: read
+
+	tablePermission dim_hub = dim_hub[HubCode] = "NYC"
+
+	annotation PBI_Id = f4b62d5d7f7858df8180e88f44d39eb2

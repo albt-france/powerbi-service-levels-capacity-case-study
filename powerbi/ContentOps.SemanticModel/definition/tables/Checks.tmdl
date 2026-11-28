@@ -1,0 +1,35 @@
+table Checks
+	lineageTag: 3e57ea3f-50e8-5dfa-ac8e-90d03637d7aa
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		lineageTag: 42467a86-04a9-575f-85f0-7df4fea9a26c
+		sourceColumn: Source
+
+	column RowCheck
+		dataType: string
+		summarizeBy: none
+		lineageTag: 7ef7b3aa-43ec-5470-970d-773289ac51ef
+		sourceColumn: RowCheck
+
+	column Rows
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: e5dd58d3-99b6-58f7-890a-7da531735134
+		sourceColumn: Rows
+
+	partition Checks = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Control totals: rows read per source and what happened to them
+				let
+				    Trackers = Table.Group(stg_trackers, {"Source", "RowCheck"}, {{"Rows", each Table.RowCount(_), Int64.Type}}),
+				    SharePoint = Table.Group(stg_sharepoint, {"Source", "RowCheck"}, {{"Rows", each Table.RowCount(_), Int64.Type}}),
+				    Platform = Table.Group(Table.AddColumn(stg_loc, "Source", each "Localisation platform", type text), {"Source", "RowCheck"}, {{"Rows", each Table.RowCount(_), Int64.Type}}),
+				    Combined = Table.Combine({Trackers, SharePoint, Platform})
+				in
+				    Combined
+

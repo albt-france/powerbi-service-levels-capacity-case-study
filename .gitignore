@@ -1,0 +1,19 @@
+# local only (never pushed)
+.env
+DECISIONS.md
+HANDOFF*.md
+CLAUD?.md
+.claud?/
+data/raw/
+data/_hidden_truth.csv
+__pycache__/
+.ipynb_checkpoints/
+~$*.xlsx
+*.tmp
+*.pbix
+cache.abf
+localSettings.json
+.pbi/
+*.abf
+*.duckdb
+*.duckdb.wal

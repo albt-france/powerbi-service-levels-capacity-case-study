@@ -1,0 +1,47 @@
+table dim_language
+	lineageTag: d1f9bbdc-5243-5aae-ac9d-0fb2354fdf41
+
+	column LocaleCode
+		dataType: string
+		isKey
+		summarizeBy: none
+		lineageTag: b7356656-1c1d-5cae-9975-8bbf7faa4499
+		sourceColumn: LocaleCode
+
+	column Language
+		dataType: string
+		summarizeBy: none
+		lineageTag: 8b0f6b10-9e8d-5711-814e-3619a6f93034
+		sourceColumn: Language
+
+	column Region
+		dataType: string
+		summarizeBy: none
+		lineageTag: 1df866e0-eb74-5fcd-9fac-03b645d8de33
+		sourceColumn: Region
+
+	column LanguageName
+		dataType: string
+		summarizeBy: none
+		lineageTag: 7d518540-eba4-546d-b9df-eb779824879b
+		sourceColumn: LanguageName
+
+	column HandlingHub
+		dataType: string
+		summarizeBy: none
+		lineageTag: 1892da9a-0976-5e46-806a-894d990bc2b2
+		sourceColumn: HandlingHub
+
+	partition dim_language = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Target languages: CLDR code and English names (PUBLIC DATA) + the hub that handles each language
+				let
+				    MergeHub = Table.NestedJoin(ref_cldr, {"LocaleCode"}, map_languages, {"LocaleCode"}, "HubTable", JoinKind.LeftOuter),
+				    ExpandHub = Table.ExpandTableColumn(MergeHub, "HubTable", {"HandlingHub"}),
+				    AddName = Table.AddColumn(ExpandHub, "LanguageName", each if [LocaleCode] = "und" then "Unmapped label" else [Language] & " (" & [Region] & ")", type text),
+				    Kept = Table.SelectColumns(AddName, {"LocaleCode", "Language", "Region", "LanguageName", "HandlingHub"})
+				in
+				    Kept
+

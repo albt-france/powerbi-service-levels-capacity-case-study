@@ -1,0 +1,5 @@
+state,late_flag,actual_sla,rows
+Cancelled,(empty),,243
+Delivered,N,met,3516
+Delivered,Y,missed,603
+Open,(empty),,72

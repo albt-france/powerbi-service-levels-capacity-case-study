@@ -1,0 +1,36 @@
+table dim_status
+	lineageTag: 6d8e0bea-3ddd-5eba-80c3-64e4b5bdacf7
+
+	column Status
+		dataType: string
+		isKey
+		summarizeBy: none
+		lineageTag: cb4bb2b1-5480-57b7-ae28-72aa4d492bb5
+		sourceColumn: Status
+		sortByColumn: Sort
+
+	column StatusGroup
+		dataType: string
+		summarizeBy: none
+		lineageTag: 70c6606c-94ce-5077-b3fc-a4a0fefd9acb
+		sourceColumn: StatusGroup
+
+	column Sort
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 8c72d95b-ec84-532e-b4dd-0ce105f779f4
+		sourceColumn: Sort
+
+	partition dim_status = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// Standard statuses (every source spelling is mapped to one of them in status_map)
+				let
+				    Source = #table(type table [Status = text, StatusGroup = text, Sort = Int64.Type], {
+				        {"Delivered", "Closed", 1}, {"Cancelled", "Closed", 2}, {"In progress", "Open", 3},
+				        {"On hold", "Open", 4}, {"Not started", "Open", 5}, {"Unmapped", "Check", 6}})
+				in
+				    Source
+

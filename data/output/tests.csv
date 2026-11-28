@@ -1,0 +1,19 @@
+test,passed,detail
+K1 request keys are unique,True,24825 requests
+K2 no duplicate title after cleaning,True,24825 distinct titles
+K3 localisation job ids are unique,True,119258 jobs
+"Q1 rows read = rows kept + rows removed, per source",True,AMS tracker OK: 5992; AMS tracker Removed: total or section row: 23; BCN tracker OK: 4623; LON tracker OK: 5315; LON tracker Removed: total or section row: 1; Localisation platform Kept: language label not mapped: 47; Localisation platform OK: 119211; NYC tracker OK: 4434; SharePoint list OK: 4461; SharePoint list Removed: duplicate of a tracker row: 1943; SharePoint list Removed: test item: 20
+Q2 every status is mapped,True,
+Q3 every request type is known,True,
+Q4 no negative cycle time or turnaround,True,
+Q5 no unreadable date in kept rows,True,
+Q6 unmapped language labels below 0.1 %,True,47 jobs kept as und
+Q7 every capacity group has 5 people or more (headcount in mappings),True,smallest hub x team = 5 people
+"E1 Amsterdam date switch found: legacy parsing gives negative cycle times, corrected gives none",True,30 negative cycle times in the legacy reading
+E2 duplicates = 7-9 % of the requests,True,1943 duplicates removed
+E3 counting cancellations as delivered inflates the SLA,True,60.7 % -> 59.7 %
+E4 London: the calendar-day gap is widest in Easter and Christmas months,True,gap 31.0 pts at Easter/Christmas vs 25.2 pts other months
+"E5 Simpson: total SLA up in 2026, every request type down",True,all types 85.0 % -> 86.4 %
+E6 NYC late_flag is a leak: it matches the outcome exactly and is empty for every open request,True,column excluded from the model
+"E7 Barcelona Localisation above 115 % of capacity in Q4 2025, BCN languages late",True,utilisation 135 %
+"E8 late-December drop is a false signal: intake falls as much, utilisation stays normal, requests logged then are on time",True,delivered/week 64 vs 224 in Nov; created/week 38 vs 234

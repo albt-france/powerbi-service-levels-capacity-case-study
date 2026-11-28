@@ -1,0 +1,204 @@
+table fact_request
+	lineageTag: a1123521-571c-55d1-8b74-223d9842a859
+
+	column RequestKey
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 338bfa7f-29e8-59bc-b25c-74ddb7d0d1c0
+		sourceColumn: RequestKey
+
+	column HubCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 00ae6bd2-a601-5fb2-a1a9-d2719555ab50
+		sourceColumn: HubCode
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		lineageTag: aab44403-38d1-59d9-b583-3e9a4a5c1268
+		sourceColumn: Source
+
+	column SourceId
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: e324c14b-1bb4-58fc-b6c2-5391792911c7
+		sourceColumn: SourceId
+
+	column Title
+		dataType: string
+		summarizeBy: none
+		lineageTag: a3d66576-9d73-5743-a403-0ee26bfa7bd5
+		sourceColumn: Title
+
+	column Brand
+		dataType: string
+		summarizeBy: none
+		lineageTag: a27969dd-f556-5e17-a4ed-27b6649076a6
+		sourceColumn: Brand
+
+	column RequestTypeKey
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 6d847ae1-6b75-5723-a116-cfe00dcac4dd
+		sourceColumn: RequestTypeKey
+
+	column TeamCode
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: ef0ea6d7-9b55-5161-afda-f52d5f846e78
+		sourceColumn: TeamCode
+
+	column CreatedDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: 98fdeadf-dba0-5575-aa54-720db9b9264a
+		sourceColumn: CreatedDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column DeliveredDate
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		lineageTag: f7301df8-2b46-535f-b77d-6935a07d4fd8
+		sourceColumn: DeliveredDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Status
+		dataType: string
+		isHidden
+		summarizeBy: none
+		lineageTag: 361090fb-a5a9-54b9-8b18-521a74d5cb94
+		sourceColumn: Status
+
+	column Revisions
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 4461ae85-4822-5d9a-b47f-d4edf575ecd0
+		sourceColumn: Revisions
+
+	column SlaWorkingDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 726437d8-f0c1-5c78-9098-4d66d5ad3191
+		sourceColumn: SlaWorkingDays
+
+	column IsDelivered
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: 14e4dc59-d2b5-5351-bdff-a1a38efb439f
+		sourceColumn: IsDelivered
+
+	column IsCancelled
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: 307845c4-c166-54f8-911d-0ae8bf2a1777
+		sourceColumn: IsCancelled
+
+	column IsOpen
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: d7a6dbbd-b354-54c6-a1cf-e9987dfe59b1
+		sourceColumn: IsOpen
+
+	column CycleWorkingDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: f510e34f-2bb8-52a7-8b18-440abc3f3c31
+		sourceColumn: CycleWorkingDays
+
+	column CalendarDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: e48d1c87-aba5-547d-9bd8-12ca99145b33
+		sourceColumn: CalendarDays
+
+	column SlaMet
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: 51465f99-b474-5452-8fee-4f0033af902d
+		sourceColumn: SlaMet
+
+	column SlaMetCalendar
+		dataType: boolean
+		isHidden
+		summarizeBy: none
+		lineageTag: cb6eddf6-036e-55e5-a674-d56f212d69ee
+		sourceColumn: SlaMetCalendar
+
+	column BacklogAgeWorkingDays
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: c4cb7904-efc9-5f8b-9650-2ddc54f0e8bb
+		sourceColumn: BacklogAgeWorkingDays
+
+	column EffortHours
+		dataType: double
+		isHidden
+		summarizeBy: none
+		lineageTag: c6a3888f-71fb-5440-8a87-21c3e605978c
+		sourceColumn: EffortHours
+
+	partition fact_request = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				// One row per real request: trackers + SharePoint list, after cleaning and de-duplication
+				let
+				    Columns = {"HubCode", "Source", "SourceId", "Title", "Brand", "RequestType", "CreatedDate", "DeliveredDate", "StatusRaw", "Revisions"},
+				    Trackers = Table.SelectColumns(Table.SelectRows(stg_trackers, each [RowCheck] = "OK"), Columns),
+				    SharePoint = Table.SelectColumns(Table.SelectRows(stg_sharepoint, each [RowCheck] = "OK"), Columns),
+				    Combined = Table.Combine({Trackers, SharePoint}),
+				    // standard status (status_map) and request type (SLA targets sheet of the capacity plan)
+				    AddStatusKey = Table.AddColumn(Combined, "StatusKey", each if [StatusRaw] = null then null else Text.Upper(Text.Trim([StatusRaw])), type text),
+				    MergeStatus = Table.NestedJoin(AddStatusKey, {"StatusKey"}, map_status, {"StatusKey"}, "StatusTable", JoinKind.LeftOuter),
+				    ExpandStatus = Table.ExpandTableColumn(MergeStatus, "StatusTable", {"Status"}),
+				    UnmappedStatus = Table.ReplaceValue(ExpandStatus, null, "Unmapped", Replacer.ReplaceValue, {"Status"}),
+				    AddTypeKey = Table.AddColumn(UnmappedStatus, "RequestTypeKey", each if [RequestType] = null then null else Text.Lower(Text.Trim([RequestType])), type text),
+				    MergeType = Table.NestedJoin(AddTypeKey, {"RequestTypeKey"}, dim_request_type, {"RequestTypeKey"}, "TypeTable", JoinKind.LeftOuter),
+				    ExpandType = Table.ExpandTableColumn(MergeType, "TypeTable", {"TeamCode", "SlaWorkingDays", "StandardHours"}),
+				    // a closing date only means something for delivered or cancelled requests
+				    AddClosed = Table.AddColumn(ExpandType, "ClosedDate", each if [Status] = "Delivered" or [Status] = "Cancelled" then [DeliveredDate] else null, type nullable date),
+				    DropRawDate = Table.RenameColumns(Table.RemoveColumns(AddClosed, {"DeliveredDate"}), {{"ClosedDate", "DeliveredDate"}}),
+				    // working-day index of the created date, the delivery date and the report date, in the hub's calendar
+				    MergeCreated = Table.NestedJoin(DropRawDate, {"HubCode", "CreatedDate"}, stg_work_calendar, {"Hub", "Date"}, "C1", JoinKind.LeftOuter),
+				    ExpandCreated = Table.ExpandTableColumn(MergeCreated, "C1", {"WorkingDayIndex"}, {"CreatedIndex"}),
+				    MergeDelivered = Table.NestedJoin(ExpandCreated, {"HubCode", "DeliveredDate"}, stg_work_calendar, {"Hub", "Date"}, "C2", JoinKind.LeftOuter),
+				    ExpandDelivered = Table.ExpandTableColumn(MergeDelivered, "C2", {"WorkingDayIndex"}, {"DeliveredIndex"}),
+				    ReportDay = Date.FromText(ReportDate, [Format = "yyyy-MM-dd", Culture = "en-US"]),
+				    ReportIndex = Table.RenameColumns(Table.SelectColumns(Table.SelectRows(stg_work_calendar, each [Date] = ReportDay), {"Hub", "WorkingDayIndex"}), {{"WorkingDayIndex", "ReportIndex"}}),
+				    MergeReport = Table.NestedJoin(ExpandDelivered, {"HubCode"}, ReportIndex, {"Hub"}, "C3", JoinKind.LeftOuter),
+				    ExpandReport = Table.ExpandTableColumn(MergeReport, "C3", {"ReportIndex"}),
+				    // KPI columns (definitions in docs/kpi_dictionary.md)
+				    AddKey = Table.AddColumn(ExpandReport, "RequestKey", each [HubCode] & "|" & [SourceId], type text),
+				    AddIsDelivered = Table.AddColumn(AddKey, "IsDelivered", each [Status] = "Delivered" and [DeliveredDate] <> null, type logical),
+				    AddIsCancelled = Table.AddColumn(AddIsDelivered, "IsCancelled", each [Status] = "Cancelled", type logical),
+				    AddIsOpen = Table.AddColumn(AddIsCancelled, "IsOpen", each List.Contains({"In progress", "On hold", "Not started"}, [Status]), type logical),
+				    AddCycle = Table.AddColumn(AddIsOpen, "CycleWorkingDays", each if [Status] = "Delivered" then [DeliveredIndex] - [CreatedIndex] else null, Int64.Type),
+				    AddCalendarDays = Table.AddColumn(AddCycle, "CalendarDays", each if [Status] = "Delivered" and [DeliveredDate] <> null then Duration.Days([DeliveredDate] - [CreatedDate]) else null, Int64.Type),
+				    AddSlaMet = Table.AddColumn(AddCalendarDays, "SlaMet", each if [Status] = "Delivered" and [CycleWorkingDays] <> null then [CycleWorkingDays] <= [SlaWorkingDays] else null, type nullable logical),
+				    AddSlaMetCalendar = Table.AddColumn(AddSlaMet, "SlaMetCalendar", each if [CalendarDays] <> null then [CalendarDays] <= [SlaWorkingDays] else null, type nullable logical),
+				    AddBacklogAge = Table.AddColumn(AddSlaMetCalendar, "BacklogAgeWorkingDays", each if [IsOpen] then [ReportIndex] - [CreatedIndex] else null, Int64.Type),
+				    AddEffort = Table.AddColumn(AddBacklogAge, "EffortHours", each if [Status] = "Delivered" then [StandardHours] else 0, type number),
+				    Kept = Table.SelectColumns(AddEffort, {"RequestKey", "HubCode", "Source", "SourceId", "Title", "Brand", "RequestTypeKey", "TeamCode", "CreatedDate", "DeliveredDate", "Status", "Revisions", "SlaWorkingDays", "IsDelivered", "IsCancelled", "IsOpen", "CycleWorkingDays", "CalendarDays", "SlaMet", "SlaMetCalendar", "BacklogAgeWorkingDays", "EffortHours"}),
+				    Typed = Table.TransformColumnTypes(Kept, {{"Revisions", Int64.Type}, {"SlaWorkingDays", Int64.Type}})
+				in
+				    Typed
+

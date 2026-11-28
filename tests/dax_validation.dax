@@ -1,0 +1,90 @@
+// dax_validation.dax : run in Power BI Desktop > DAX query view, on powerbi/ContentOps.pbip after a refresh
+// (Transform data > Manage parameters > DataFolder = <your clone>\data\sources\ ; then Refresh).
+// Each column name is a kpi_id of data/output/reference_values.csv (independent SQL recalculation, sql/04_kpis.sql).
+// Tolerance: 0.0001 for ratios, 0.01 otherwise. The Checks page runs the "Total" comparison on every refresh.
+
+// 1. Whole period (scope = Total)
+EVALUATE
+ROW (
+    "REQ_DELIVERED", [Requests Delivered],
+    "SLA_MET_PCT", [SLA Met %],
+    "SLA_MET_CAL_PCT", [SLA Met % (calendar days)],
+    "SLA_TARGET_PCT", [SLA Target %],
+    "SLA_GAP_PTS", [SLA Gap to Target],
+    "CYCLE_MEDIAN_WD", [Cycle Time Median (wd)],
+    "CYCLE_P85_WD", [Cycle Time P85 (wd)],
+    "REWORK_PCT", [Rework Rate %],
+    "REQ_CREATED", [Requests Created],
+    "WIP", [Open Requests],
+    "BACKLOG_AGE_MEDIAN_WD", [Backlog Age Median (wd)],
+    "OPEN_PAST_SLA_PCT", [Open Past SLA %],
+    "AVAILABLE_HOURS", [Available Hours],
+    "WORKLOAD_HOURS", [Workload Hours],
+    "UTILISATION_PCT", [Capacity Utilisation %],
+    "LOC_JOBS_DELIVERED", [Loc Jobs Delivered],
+    "LOC_ON_TIME_PCT", [Loc On Time %],
+    "LOC_TAT_MEDIAN_WD", [Loc Turnaround Median (wd)],
+    "WORDS_LOCALISED", [Words Localised],
+    "DUPLICATES_REMOVED", [Duplicates Removed],
+    "ROWS_REMOVED", [Rows Removed],
+    "UNMAPPED_LABELS", [Unmapped Labels]
+)
+
+// 2. By year (scope = Y2025, Y2026): delivery date for requests and jobs, week start for capacity
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_date[Year],
+    FILTER ( VALUES ( dim_date[Year] ), dim_date[Year] IN { 2025, 2026 } ),
+    "REQ_DELIVERED", [Requests Delivered],
+    "SLA_MET_PCT", [SLA Met %],
+    "SLA_MET_CAL_PCT", [SLA Met % (calendar days)],
+    "SLA_TARGET_PCT", [SLA Target %],
+    "CYCLE_MEDIAN_WD", [Cycle Time Median (wd)],
+    "CYCLE_P85_WD", [Cycle Time P85 (wd)],
+    "REWORK_PCT", [Rework Rate %],
+    "REQ_CREATED", [Requests Created],
+    "UTILISATION_PCT", [Capacity Utilisation %],
+    "LOC_JOBS_DELIVERED", [Loc Jobs Delivered],
+    "LOC_ON_TIME_PCT", [Loc On Time %]
+)
+
+// 3. By hub (scope = AMS, LON, BCN, NYC)
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_hub[HubCode],
+    "REQ_DELIVERED", [Requests Delivered],
+    "SLA_MET_PCT", [SLA Met %],
+    "SLA_MET_CAL_PCT", [SLA Met % (calendar days)],
+    "CYCLE_MEDIAN_WD", [Cycle Time Median (wd)],
+    "WIP", [Open Requests],
+    "BACKLOG_AGE_MEDIAN_WD", [Backlog Age Median (wd)],
+    "UTILISATION_PCT", [Capacity Utilisation %],
+    "LOC_JOBS_DELIVERED", [Loc Jobs Delivered],
+    "LOC_ON_TIME_PCT", [Loc On Time %]
+)
+
+// 4. Time intelligence at the data cut-off (scope = Nov 2026)
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "THROUGHPUT_MONTH", [Requests Delivered],
+        "THROUGHPUT_PM", [Throughput Previous Month],
+        "THROUGHPUT_YTD", [Throughput YTD],
+        "SLA_MET_PCT_YTD", [SLA Met % YTD],
+        "THROUGHPUT_4W_AVG", [Throughput 4-week avg]
+    ),
+    dim_date[YearMonth] = "2026-11"
+)
+
+// 5. Simpson check (kpi_type_year.csv): SLA met by request type and year
+EVALUATE
+SUMMARIZECOLUMNS (
+    dim_request_type[RequestType],
+    dim_date[Year],
+    FILTER ( VALUES ( dim_date[Year] ), dim_date[Year] IN { 2025, 2026 } ),
+    "Delivered", [Requests Delivered],
+    "SLA_MET_PCT", [SLA Met %]
+)
+ORDER BY dim_request_type[RequestType], dim_date[Year]
+
+// 6. RLS check: Modeling > View as > "Hub Lead BCN" then run query 3: only BCN must be returned.

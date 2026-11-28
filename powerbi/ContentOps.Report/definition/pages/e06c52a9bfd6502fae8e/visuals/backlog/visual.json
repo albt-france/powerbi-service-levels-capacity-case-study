@@ -1,0 +1,144 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "backlog",
+  "position": {
+    "x": 20,
+    "y": 504,
+    "z": 1007,
+    "height": 176,
+    "width": 1240,
+    "tabOrder": 5060
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_hub"
+                    }
+                  },
+                  "Property": "HubName"
+                }
+              },
+              "queryRef": "dim_hub.HubName",
+              "nativeQueryRef": "HubName",
+              "displayName": "Hub"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Open Requests"
+                }
+              },
+              "queryRef": "_Measures.Open Requests",
+              "nativeQueryRef": "Open Requests"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Backlog Age Median (wd)"
+                }
+              },
+              "queryRef": "_Measures.Backlog Age Median (wd)",
+              "nativeQueryRef": "Backlog Age Median (wd)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Open Past SLA %"
+                }
+              },
+              "queryRef": "_Measures.Open Past SLA %",
+              "nativeQueryRef": "Open Past SLA %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Rework Rate %"
+                }
+              },
+              "queryRef": "_Measures.Rework Rate %",
+              "nativeQueryRef": "Rework Rate %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Throughput MoM %"
+                }
+              },
+              "queryRef": "_Measures.Throughput MoM %",
+              "nativeQueryRef": "Throughput MoM %"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Backlog and rework by hub'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Table of backlog by hub'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

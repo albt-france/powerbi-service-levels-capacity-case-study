@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "ContentOps"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "5380a7df-1eb7-5a23-adc9-1947f2f7522f"
+  }
+}

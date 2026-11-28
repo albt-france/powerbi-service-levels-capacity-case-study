@@ -1,0 +1,6 @@
+step,label,delivered,sla_met_pct,negative_cycle_rows
+0,Legacy report,22988,0.5817382982425613,30
+1,+ Amsterdam dates read with the right format,26313,0.6063922775814237,0
+2,+ duplicates and test items removed,24410,0.6074969274887341,0
+3,+ cancellations excluded,22911,0.5970494522281873,0
+4,+ working days with public holidays (final),22911,0.8579721531142246,0

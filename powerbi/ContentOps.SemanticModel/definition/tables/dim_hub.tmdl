@@ -1,0 +1,45 @@
+table dim_hub
+	lineageTag: e9caa96e-88f1-5c96-aa21-2fa841435163
+
+	column HubCode
+		dataType: string
+		isKey
+		summarizeBy: none
+		lineageTag: 5e204779-c679-5f11-9630-e3c2e9d035a0
+		sourceColumn: HubCode
+
+	column HubName
+		dataType: string
+		summarizeBy: none
+		lineageTag: 9b5fadd4-e9ca-553e-bf1a-00e928fbbbb1
+		sourceColumn: HubName
+		sortByColumn: Sort
+
+	column Country
+		dataType: string
+		summarizeBy: none
+		lineageTag: b61b55dd-5cc6-524b-8b0f-64b55997781a
+		sourceColumn: Country
+
+	column HolidayRegion
+		dataType: string
+		summarizeBy: none
+		lineageTag: 7ad4408c-9165-5077-a76b-526e6f70e774
+		sourceColumn: HolidayRegion
+
+	column Sort
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		lineageTag: 91bb71e1-452a-5f8e-95aa-f5ecf6c9841b
+		sourceColumn: Sort
+
+	partition dim_hub = m
+		mode: import
+		queryGroup: '5 Model'
+		source =
+				let
+				    Source = map_hubs
+				in
+				    Source
+

@@ -1,0 +1,13 @@
+id,source,issue,rows_affected,fix
+DQ01,AMS tracker,Date format changes from dd-mm-yyyy to mm/dd/yyyy in July 2025,4700.0,Format declared per separator in tracker_layout
+DQ02,SharePoint list + trackers,Same request logged in the form and in a tracker (different ids),1943.0,Matched on the normalised title; tracker row kept
+DQ03,All trackers,Cancelled requests carry a close date; 20 status spellings in English and Spanish,1499.0,status_map: cancellations excluded from delivered
+DQ04,Legacy report,"SLA counted in calendar days, not working days with holidays",5978.0,Working-day index per hub from public holidays
+DQ05,NYC tracker,late_flag filled after delivery (not known in advance),4119.0,Column not loaded
+DQ06,All trackers,"Different column names, order and languages for the same fields",36.0,column_map (36 source names -> 9 standard columns)
+DQ07,LON / NYC / AMS trackers,"Extra header rows, merged cells, TOTAL and month title rows",24.0,Header rows skipped; rows without a title removed
+DQ08,BCN tracker,Brand typed once per block (merged cells); revisions typed as text,4439.0,Fill down; text converted to numbers
+DQ09,Localisation platform,"Target language written in 6 different ways (fr_FR, FR-fr, French (FR)...)",97320.0,language_alias + CLDR codes; unknown labels -> und
+DQ10,Localisation platform,Status renamed from Completed to Delivered in March 2026; numbers with thousands separators,58867.0,status_map; separators removed
+DQ11,SharePoint list,Test items left in the list,20.0,Rows whose title starts with TEST removed
+DQ12,NYC tracker,"Request type typed with mixed case (Video Edit, social post)",1760.0,Matched on lower-case type
